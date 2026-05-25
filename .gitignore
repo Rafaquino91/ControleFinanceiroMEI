@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+
+# Visual Studio local files
+.vs/
+*.user
+*.suo
+
+# Local app data - do not publish real business records
+App_Data/servicos-financeiros.json
+App_Data/DataProtection-Keys/
+
+# Uploaded custom logo files
+wwwroot/uploads/
+
+# Local run logs
+aspnet-run.out.log
+aspnet-run.err.log

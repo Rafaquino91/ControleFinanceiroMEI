@@ -1,0 +1,374 @@
+@model DashboardFinanceiroViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Controle financeiro";
+    var br = CultureInfo.GetCultureInfo("pt-BR");
+    var meses = br.DateTimeFormat.MonthNames
+        .Select((nome, indice) => new { Nome = nome, Numero = indice + 1 })
+        .Where(mes => mes.Numero <= 12)
+        .ToList();
+}
+
+<section class="metrics-grid" id="financeiro" aria-label="Resumo financeiro">
+    <article class="metric-card accent">
+        <span class="metric-icon"><i class="bi bi-cash-stack"></i></span>
+        <span class="metric-label">Faturamento</span>
+        <strong>@Model.FaturamentoMensal.ToString("C", br)</strong>
+    </article>
+    <article class="metric-card">
+        <span class="metric-icon"><i class="bi bi-graph-up-arrow"></i></span>
+        <span class="metric-label">Lucro</span>
+        <strong>@Model.LucroMensal.ToString("C", br)</strong>
+    </article>
+    <article class="metric-card">
+        <span class="metric-icon"><i class="bi bi-phone"></i></span>
+        <span class="metric-label">Aparelhos</span>
+        <strong>@Model.TotalAparelhos</strong>
+    </article>
+    <article class="metric-card">
+        <span class="metric-icon"><i class="bi bi-calendar3"></i></span>
+        <span class="metric-label">Anual</span>
+        <strong>@Model.FaturamentoAnual.ToString("C", br)</strong>
+    </article>
+</section>
+
+<section class="workspace-grid">
+    <div class="panel" id="novo-servico">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">Cadastro</span>
+                <h2>Novo serviço</h2>
+            </div>
+            <i class="bi bi-wrench-adjustable-circle"></i>
+        </div>
+
+        <form asp-action="Criar" method="post" class="form-grid">
+            <input type="hidden" asp-for="MesSelecionado" />
+            <input type="hidden" asp-for="AnoSelecionado" />
+            <div class="field span-2">
+                <label asp-for="NovoServico.Cliente" class="form-label">Cliente</label>
+                <input asp-for="NovoServico.Cliente" class="form-control" placeholder="Nome do cliente" />
+                <span asp-validation-for="NovoServico.Cliente" class="text-danger"></span>
+            </div>
+            <div class="field span-2">
+                <label asp-for="NovoServico.Aparelho" class="form-label">Aparelho</label>
+                <input asp-for="NovoServico.Aparelho" class="form-control" placeholder="Ex: notebook, celular, tablet" />
+                <span asp-validation-for="NovoServico.Aparelho" class="text-danger"></span>
+            </div>
+            <div class="field">
+                <label asp-for="NovoServico.Valor" class="form-label">Valor</label>
+                <input asp-for="NovoServico.Valor" class="form-control" type="number" min="0" step="0.01" />
+                <span asp-validation-for="NovoServico.Valor" class="text-danger"></span>
+            </div>
+            <div class="field">
+                <label asp-for="NovoServico.Lucro" class="form-label">Lucro</label>
+                <input asp-for="NovoServico.Lucro" class="form-control" type="number" min="0" step="0.01" />
+                <span asp-validation-for="NovoServico.Lucro" class="text-danger"></span>
+            </div>
+            <div class="field">
+                <label asp-for="NovoServico.DataServico" class="form-label">Data do serviço</label>
+                <input asp-for="NovoServico.DataServico" class="form-control" type="date" />
+                <span asp-validation-for="NovoServico.DataServico" class="text-danger"></span>
+            </div>
+            <div class="field">
+                <label asp-for="NovoServico.DataPagamento" class="form-label">Data do pagamento</label>
+                <input asp-for="NovoServico.DataPagamento" class="form-control" type="date" />
+                <span asp-validation-for="NovoServico.DataPagamento" class="text-danger"></span>
+            </div>
+            <div class="form-actions span-2">
+                <button class="btn btn-success" type="submit">
+                    <i class="bi bi-check2-circle"></i>
+                    Cadastrar serviço
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel filters-panel">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">Filtros</span>
+                <h2>Periodo e busca</h2>
+            </div>
+            <i class="bi bi-funnel"></i>
+        </div>
+
+        <form asp-action="Index" method="get" class="form-grid compact filters-form">
+            <div class="field">
+                <label for="mes" class="form-label">Mês</label>
+                <select class="form-select" id="mes" name="mes">
+                    @foreach (var mes in meses)
+                    {
+                        <option value="@mes.Numero" selected="@(mes.Numero == Model.MesSelecionado)">
+                            @br.TextInfo.ToTitleCase(mes.Nome)
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="ano" class="form-label">Ano</label>
+                <select class="form-select" id="ano" name="ano">
+                    @foreach (var ano in Model.AnosDisponiveis)
+                    {
+                        <option value="@ano" selected="@(ano == Model.AnoSelecionado)">@ano</option>
+                    }
+                </select>
+            </div>
+            <div class="field span-2">
+                <label for="busca" class="form-label">Pesquisa única e dinâmica</label>
+                <div class="input-icon">
+                    <i class="bi bi-search"></i>
+                    <input class="form-control" id="busca" name="busca" value="@Model.Busca" placeholder="Digite cliente, aparelho, valor, lucro ou data" data-table-search />
+                </div>
+            </div>
+            <div class="field">
+                <label for="cliente" class="form-label">Cliente</label>
+                <input class="form-control" id="cliente" name="cliente" value="@Model.Cliente" placeholder="Nome do cliente" />
+            </div>
+            <div class="field">
+                <label for="aparelho" class="form-label">Aparelho</label>
+                <input class="form-control" id="aparelho" name="aparelho" value="@Model.Aparelho" placeholder="Modelo ou tipo" />
+            </div>
+            <div class="field">
+                <label for="valorMinimo" class="form-label">Valor mínimo</label>
+                <input class="form-control" id="valorMinimo" name="valorMinimo" value="@Model.ValorMinimo" type="number" min="0" step="0.01" placeholder="0,00" />
+            </div>
+            <div class="field">
+                <label for="valorMaximo" class="form-label">Valor máximo</label>
+                <input class="form-control" id="valorMaximo" name="valorMaximo" value="@Model.ValorMaximo" type="number" min="0" step="0.01" placeholder="999,00" />
+            </div>
+            <div class="form-actions span-2 split">
+                <a class="btn btn-outline-secondary" asp-action="Index">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    Limpar
+                </a>
+                <button class="btn btn-success" type="submit">
+                    <i class="bi bi-sliders"></i>
+                    Aplicar filtros
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="panel table-panel" id="servicos">
+    <div class="table-toolbar">
+        <div>
+            <span class="eyebrow">Listagem</span>
+            <h2>Serviços cadastrados</h2>
+        </div>
+        <span class="result-counter"><strong data-visible-count>@Model.Servicos.Count</strong> registros</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle service-table" id="servicosTable" data-service-table>
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Aparelho</th>
+                    <th>Valor</th>
+                    <th>Lucro</th>
+                    <th>Serviço</th>
+                    <th>Pagamento</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var servico in Model.Servicos)
+                {
+                    <tr
+                        data-search="@($"{servico.Cliente} {servico.Aparelho} {servico.Valor.ToString("C", br)} {servico.Valor:0.##} {servico.Lucro.ToString("C", br)} {servico.Lucro:0.##} {servico.DataServico:dd/MM/yyyy} {servico.DataServico:yyyy-MM-dd} {servico.DataPagamento:dd/MM/yyyy} {servico.DataPagamento:yyyy-MM-dd}")"
+                        data-mes="@servico.DataPagamento.Month"
+                        data-ano="@servico.DataPagamento.Year"
+                        data-cliente="@servico.Cliente"
+                        data-aparelho="@servico.Aparelho"
+                        data-valor="@servico.Valor.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        <td>
+                            <span class="avatar">@servico.Cliente[..1].ToUpper(br)</span>
+                            @servico.Cliente
+                        </td>
+                        <td>@servico.Aparelho</td>
+                        <td>@servico.Valor.ToString("C", br)</td>
+                        <td><span class="profit-pill">@servico.Lucro.ToString("C", br)</span></td>
+                        <td>@servico.DataServico.ToString("dd/MM/yyyy")</td>
+                        <td>@servico.DataPagamento.ToString("dd/MM/yyyy")</td>
+                        <td class="text-end">
+                            <button
+                                class="btn btn-icon btn-edit"
+                                type="button"
+                                aria-label="Editar servico"
+                                data-bs-toggle="modal"
+                                data-bs-target="#editarServicoModal"
+                                data-edit-id="@servico.Id"
+                                data-edit-cliente="@servico.Cliente"
+                                data-edit-aparelho="@servico.Aparelho"
+                                data-edit-valor="@servico.Valor.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                data-edit-lucro="@servico.Lucro.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                data-edit-data-servico="@servico.DataServico.ToString("yyyy-MM-dd")"
+                                data-edit-data-pagamento="@servico.DataPagamento.ToString("yyyy-MM-dd")">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <form asp-action="Remover" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@servico.Id" />
+                                <input type="hidden" name="mes" value="@Model.MesSelecionado" />
+                                <input type="hidden" name="ano" value="@Model.AnoSelecionado" />
+                                <button class="btn btn-icon btn-delete" type="submit" aria-label="Remover servico" onclick="return confirm('Deseja excluir este servico?');">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="empty-state @(Model.Servicos.Any() ? "d-none" : string.Empty)" data-empty-state>
+        <i class="bi bi-inboxes"></i>
+        <strong>Nenhum serviço encontrado</strong>
+        <span>Ajuste os filtros ou cadastre um novo atendimento.</span>
+    </div>
+</section>
+
+<div class="modal fade" id="editarServicoModal" tabindex="-1" aria-labelledby="editarServicoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content edit-modal">
+            <div class="modal-header">
+                <div>
+                    <span class="eyebrow">Edicao</span>
+                    <h2 class="modal-title" id="editarServicoModalLabel">Editar serviço</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <form asp-action="Editar" method="post" class="form-grid modal-form">
+                <input type="hidden" name="Id" id="editId" />
+                <div class="field span-2">
+                    <label for="editCliente" class="form-label">Cliente</label>
+                    <input class="form-control" id="editCliente" name="Cliente" required maxlength="120" />
+                </div>
+                <div class="field span-2">
+                    <label for="editAparelho" class="form-label">Aparelho</label>
+                    <input class="form-control" id="editAparelho" name="Aparelho" required maxlength="120" />
+                </div>
+                <div class="field">
+                    <label for="editValor" class="form-label">Valor</label>
+                    <input class="form-control" id="editValor" name="Valor" type="number" min="0.01" step="0.01" required />
+                </div>
+                <div class="field">
+                    <label for="editLucro" class="form-label">Lucro</label>
+                    <input class="form-control" id="editLucro" name="Lucro" type="number" min="0" step="0.01" required />
+                </div>
+                <div class="field">
+                    <label for="editDataServico" class="form-label">Data do serviço</label>
+                    <input class="form-control" id="editDataServico" name="DataServico" type="date" required />
+                </div>
+                <div class="field">
+                    <label for="editDataPagamento" class="form-label">Data do pagamento</label>
+                    <input class="form-control" id="editDataPagamento" name="DataPagamento" type="date" required />
+                </div>
+                <div class="modal-footer span-2">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle"></i>
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check2-circle"></i>
+                        Salvar alterações
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<section class="panel monthly-summary-panel" id="relatorios">
+    <div class="table-toolbar">
+        <div>
+            <span class="eyebrow">Relatórios</span>
+            <h2>Resumo mensal de @Model.AnoSelecionado</h2>
+        </div>
+        <span class="result-counter">
+            <strong>@Model.ResumoMensal.Sum(item => item.TotalAparelhos)</strong> aparelhos no ano
+        </span>
+    </div>
+
+    <div class="monthly-summary-grid">
+        @foreach (var resumo in Model.ResumoMensal)
+        {
+            <article class="month-summary @(resumo.Mes == Model.MesSelecionado ? "active" : string.Empty)">
+                <div>
+                    <span class="month-name">@resumo.NomeMes</span>
+                    <strong>@resumo.Faturamento.ToString("C", br)</strong>
+                </div>
+                <dl>
+                    <div>
+                        <dt>Aparelhos</dt>
+                        <dd>@resumo.TotalAparelhos</dd>
+                    </div>
+                    <div>
+                        <dt>Lucro</dt>
+                        <dd>@resumo.Lucro.ToString("C", br)</dd>
+                    </div>
+                </dl>
+            </article>
+        }
+    </div>
+
+    <div class="table-responsive monthly-table-wrap">
+        <table class="table align-middle monthly-table">
+            <thead>
+                <tr>
+                    <th>Mês</th>
+                    <th>Aparelhos</th>
+                    <th>Faturamento</th>
+                    <th>Lucro</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var resumo in Model.ResumoMensal)
+                {
+                    <tr class="@(resumo.Mes == Model.MesSelecionado ? "selected-month" : string.Empty)">
+                        <td>@resumo.NomeMes</td>
+                        <td>@resumo.TotalAparelhos</td>
+                        <td>@resumo.Faturamento.ToString("C", br)</td>
+                        <td>@resumo.Lucro.ToString("C", br)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th>Total anual</th>
+                    <th>@Model.ResumoMensal.Sum(item => item.TotalAparelhos)</th>
+                    <th>@Model.ResumoMensal.Sum(item => item.Faturamento).ToString("C", br)</th>
+                    <th>@Model.ResumoMensal.Sum(item => item.Lucro).ToString("C", br)</th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+<section class="support-grid" aria-label="Areas administrativas">
+    <div class="panel mini-panel" id="configuracoes">
+        <span class="metric-icon"><i class="bi bi-gear"></i></span>
+        <div>
+            <span class="eyebrow">Configurações</span>
+            <h2>Logo do sistema</h2>
+            <p>Envie a imagem que deseja usar na sidebar administrativa.</p>
+            @if (TempData["LogoMessage"] is string logoMessage)
+            {
+                <div class="alert alert-success logo-alert" role="alert">@logoMessage</div>
+            }
+            <form asp-action="AtualizarLogo" method="post" enctype="multipart/form-data" class="logo-form">
+                <input class="form-control" type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button class="btn btn-success" type="submit">
+                    <i class="bi bi-upload"></i>
+                    Atualizar logo
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

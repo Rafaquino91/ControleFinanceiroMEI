@@ -1,0 +1,93 @@
+@inject IWebHostEnvironment Environment
+@{
+    var uploadsPath = System.IO.Path.Combine(Environment.WebRootPath, "uploads");
+    var logoFile = System.IO.Directory.Exists(uploadsPath)
+        ? System.IO.Directory.GetFiles(uploadsPath, "logo.*").FirstOrDefault()
+        : null;
+    var logoUrl = logoFile is not null
+        ? $"/uploads/{System.IO.Path.GetFileName(logoFile)}?v={System.IO.File.GetLastWriteTimeUtc(logoFile).Ticks}"
+        : null;
+}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Finanças MEI</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.3.4/css/dataTables.bootstrap5.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ControleFinanceiroMEI.styles.css" asp-append-version="true" />
+</head>
+<body class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" asp-area="" asp-controller="Home" asp-action="Index">
+            <span class="brand-icon">
+                @if (logoUrl is not null)
+                {
+                    <img src="@logoUrl" alt="Logo" />
+                }
+                else
+                {
+                    <i class="bi bi-tools"></i>
+                }
+            </span>
+            <span>
+                <strong>LOGO</strong>
+                <small>Finanças MEI</small>
+            </span>
+        </a>
+
+        <nav class="sidebar-nav" aria-label="Menu principal">
+            <a class="sidebar-link active" asp-area="" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-grid-1x2-fill"></i>
+                Dashboard
+            </a>
+            <a class="sidebar-link" href="#servicos">
+                <i class="bi bi-receipt"></i>
+                Serviços
+            </a>
+            <a class="sidebar-link" href="#relatorios">
+                <i class="bi bi-bar-chart-line"></i>
+                Relatórios
+            </a>
+            <a class="sidebar-link" href="#financeiro">
+                <i class="bi bi-wallet2"></i>
+                Financeiro
+            </a>
+            <a class="sidebar-link" href="#configuracoes">
+                <i class="bi bi-gear"></i>
+                Configurações
+            </a>
+        </nav>
+
+        <div class="sidebar-summary">
+            <span>Controle simples para MEI</span>
+            <strong>Foco em caixa, lucro e volume mensal.</strong>
+        </div>
+    </aside>
+
+    <div class="content-shell">
+        <header class="topbar">
+            <div>
+                <span class="eyebrow">Painel administrativo</span>
+                <h1>@ViewData["Title"]</h1>
+            </div>
+            <span class="topbar-badge"><i class="bi bi-shield-check"></i> MEI</span>
+        </header>
+
+        <main role="main" class="page-content">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/2.3.4/js/dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/2.3.4/js/dataTables.bootstrap5.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
